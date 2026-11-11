@@ -1,6 +1,9 @@
 import type React from "react";
 import { useState } from "react";
 import { UserView } from "../modules/users/views/UserView";
+import { CategoryView } from "../modules/catalog/views/CategoryView";
+import { UnitView } from "../modules/catalog/views/UnitView";
+import { ProductView } from "../modules/catalog/views/ProductView";
 
 interface DashbodarLayoutProps {
     onLogout: () => void;
@@ -11,11 +14,12 @@ export const DashBoardLayout: React.FC<DashbodarLayoutProps> = ({ onLogout }) =>
     const [activeView, setActiveView] = useState<string>('users');
     
     return(
-        <div style={{ display: 'flex', height: '100vh', background: 'var(--paper)', color: 'var(--ink)' }}>
+        <div style={{ display: 'flex', height: '100vh', background: 'var(--paper)', color: 'var(--ink)', overflow: 'hidden' }}>
 
             {/* 1. Sidebar / Menu lateral izquierdo */}
             <aside style={{ 
                 width: '280px', 
+                minWidth: '280px',
                 background: 'var(--paper-raised)', 
                 borderRight: '1px solid var(--rule)', 
                 display: 'flex', 
@@ -47,7 +51,7 @@ export const DashBoardLayout: React.FC<DashbodarLayoutProps> = ({ onLogout }) =>
                     </div>
 
                     {/* Compras y Proveedores */}
-                    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '20px', flex: 1 }}>
+                    <div>
                         <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--ink-faint)', fontWeight: 700, marginBottom: '8px', paddingLeft: '8px' }}>Compras</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <button className="sidebar-link" onClick={() => setActiveView('purchase')} style={menuItemStyle(activeView === 'purchase')}>🛒 Compra</button>
@@ -100,9 +104,14 @@ export const DashBoardLayout: React.FC<DashbodarLayoutProps> = ({ onLogout }) =>
             </aside>
 
             {/* 2. Contenido Principal */}
-            <main style={{ flex: 1, padding: '32px', overflowY: 'auto' }}>
+            <main style={{ flex: 1, padding: '32px', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
                 {activeView === 'users' && <UserView />}
-                {activeView !== 'users' && (
+                {activeView === 'categories' && <CategoryView />}
+                {activeView === 'units' && <UnitView />}
+                {activeView === 'products' && <ProductView />}
+                
+                {/* Fallback para vistas aún no desarrolladas */}
+                {!['users', 'categories', 'units', 'products'].includes(activeView) && (
                     <div>
                         <h2 style={{ fontSize: '20px', fontWeight: 600, margin: '0 0 8px' }}>Vista en desarrollo</h2>
                         <p style={{ color: 'var(--ink-soft)' }}>Esta sección del módulo estará disponible próximamente.</p>
@@ -111,7 +120,7 @@ export const DashBoardLayout: React.FC<DashbodarLayoutProps> = ({ onLogout }) =>
             </main>
         </div>
     );
-}
+};
 
 // Estilo auxiliar para los enlaces del menú lateral con soporte para estado activo
 const menuItemStyle = (isActive: boolean): React.CSSProperties => ({

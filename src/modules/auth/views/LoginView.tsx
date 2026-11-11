@@ -4,9 +4,10 @@ import { authRepository } from "../repositorties/auth.repository";
 
 interface LoginViewProps {
     onLoginSuccess: () => void;
+    onSwitchToRegister: () => void;
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
+export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess, onSwitchToRegister }) => {
     const [identifier, setIdentifier] = useState('');
     const [appKey, setAppKey] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -27,6 +28,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
         try {
             await authRepository.login(credentials);
+            onLoginSuccess();
         } catch (err: any) {
             setError(err.response?.data?.message || 'Credenciales inválidas o error de conexión.');
         } finally {
@@ -83,6 +85,18 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                     <button type="submit" className="btn-claro" style={{ width: '100%', marginTop: '8px' }} disabled={loading}>
                         {loading ? 'Validando...' : 'Iniciar Sesión'}
                     </button>
+
+                    {onSwitchToRegister && (
+                        <div style={{ textAlign: 'center', marginTop: '12px' }}>
+                            <button 
+                                type="button" 
+                                onClick={onSwitchToRegister}
+                                style={{ background: 'none', border: 'none', color: 'var(--ink-soft)', cursor: 'pointer', fontSize: '13px', textDecoration: 'underline' }}
+                            >
+                                ¿No tienes cuenta? Regístrate aquí
+                            </button>
+                        </div>
+                    )}
                 </form>
             </div>
         </div>

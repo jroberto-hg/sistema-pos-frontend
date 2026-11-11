@@ -7,7 +7,10 @@ export const UserView: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
 
-    // Formulario para dar de alta colaboradores/cajeros/auditores
+    // Estados explícitos para mensajes corporativos
+    const [messageError, setMessageError] = useState<string | null>(null);
+    const [messageSuccess, setMessageSuccess] = useState<string | null>(null);
+
     const [formData, setFormData] = useState<UserDto>({
         username: '',
         email: '',
@@ -18,10 +21,22 @@ export const UserView: React.FC = () => {
 
     const fetchUsers = async () => {
         try {
-            const data = await userRepository.getAllUsers();
-            setUsers(data);
+            const response: any = await userRepository.getAllUsers();
+            
+            // Asegurarnos de extraer siempre un arreglo plano de la respuesta
+            let usersData = [];
+            if (Array.isArray(response)) {
+                usersData = response;
+            } else if (response && Array.isArray(response.data)) {
+                usersData = response.data;
+            } else if (response && Array.isArray(response.users)) {
+                usersData = response.users;
+            }
+            
+            setUsers(usersData);
         } catch (error) {
             console.error('Error al cargar colaboradores:', error);
+            setUsers([]);
         } finally {
             setLoading(false);
         }
@@ -33,16 +48,32 @@ export const UserView: React.FC = () => {
 
     const handleUser = async (e: React.SyntheticEvent) => {
         e.preventDefault();
+        setMessageError(null);
+        setMessageSuccess(null);
 
         try {
             await userRepository.create(formData);
-            setShowModal(false);
+            
+            setMessageSuccess('Colaborador registrado exitosamente.');
             setFormData({ username: '', email: '', app_key: '', name: '', role: 'CASHIER' });
             fetchUsers();
+
+            setTimeout(() => {
+                setShowModal(false);
+                setMessageSuccess(null);
+            }, 1500);
+
         } catch (error: any) {
-            alert(error.response?.data?.message || 'Error al crear el usuario.');
+            setMessageError(error.response?.data?.message || 'Error al crear el usuario.');
         }
-    }
+    };
+
+    const handleOpenModal = () => {
+        setMessageError(null);
+        setMessageSuccess(null);
+        setFormData({ username: '', email: '', app_key: '', name: '', role: 'CASHIER' });
+        setShowModal(true);
+    };
 
     return (
         <div>
@@ -51,7 +82,7 @@ export const UserView: React.FC = () => {
                     <h2 style={{ fontSize: '20px', fontWeight: 600, margin: '0 0 4px' }}>Gestión de Colaboradores y Usuarios</h2>
                     <p style={{ color: 'var(--ink-soft)', fontSize: '14px', margin: 0 }}>Alta de cajeros, personal de auditoría y administradores del POS.</p>
                 </div>
-                <button className="btn-claro" onClick={() => setShowModal(true)}>
+                <button className="btn-claro" onClick={handleOpenModal}>
                     + Nuevo Colaborador
                 </button>
             </div>
@@ -71,25 +102,35 @@ export const UserView: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {users.map((user) => (
-                                <tr key={user.id} style={{ borderBottom: '1px solid var(--rule)' }}>
-                                    <td style={{ padding: '12px 16px', fontWeight: 600 }}>{user.name}</td>
-                                    <td style={{ padding: '12px 16px', color: 'var(--ink-soft)' }}><span className="mono">{user.username}</span></td>
-                                    <td style={{ padding: '12px 16px', color: 'var(--ink-soft)' }}>{user.email}</td>
-                                    <td style={{ padding: '12px 16px' }}><span className="mono" style={{ fontSize: '12px' }}>{user.role}</span></td>
-                                    <td style={{ padding: '12px 16px' }}>
-                                        <span style={{ 
-                                            padding: '2px 8px', 
-                                            borderRadius: '3px', 
-                                            fontSize: '12px', 
-                                            background: user.isActive ? 'var(--ok-bg)' : 'var(--err-bg)',
-                                            color: user.isActive ? 'var(--ok)' : 'var(--err)'
-                                        }}>
-                                            {user.isActive ? 'Activo' : 'Inactivo'}
-                                        </span>
-                                    </td>
-                                </tr>
-                            ))}
+                            {/* Verificación estricta de que users es un array antes de mapear */}
+                            {Array.isArray(users) && users.map((user) => {
+                                // Extraemos de forma segura el nombre del rol si viene como objeto desde TypeORM
+                                const roleName = typeof user.role === 'object' && user.role !== null 
+                                    ? (user.role as any).name 
+                                    : user.role;
+
+                                const isActive = Boolean(user.isActive ?? (user as any).is_active ?? true);
+
+                                return (
+                                    <tr key={user.id} style={{ borderBottom: '1px solid var(--rule)' }}>
+                                        <td style={{ padding: '12px 16px', fontWeight: 600 }}>{user.name}</td>
+                                        <td style={{ padding: '12px 16px', color: 'var(--ink-soft)' }}><span className="mono">{user.username}</span></td>
+                                        <td style={{ padding: '12px 16px', color: 'var(--ink-soft)' }}>{user.email}</td>
+                                        <td style={{ padding: '12px 16px' }}><span className="mono" style={{ fontSize: '12px' }}>{roleName || 'N/A'}</span></td>
+                                        <td style={{ padding: '12px 16px' }}>
+                                            <span style={{ 
+                                                padding: '2px 8px', 
+                                                borderRadius: '3px', 
+                                                fontSize: '12px', 
+                                                background: isActive ? 'var(--ok-bg)' : 'var(--err-bg)',
+                                                color: isActive ? 'var(--ok)' : 'var(--err)'
+                                            }}>
+                                                {isActive ? 'Activo' : 'Inactivo'}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -100,6 +141,19 @@ export const UserView: React.FC = () => {
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
                     <div className="glass-card" style={{ width: '100%', maxWidth: '450px', background: 'var(--paper-raised)', padding: '24px' }}>
                         <h3 style={{ margin: '0 0 16px', fontSize: '18px' }}>Registrar Nuevo Colaborador</h3>
+                        
+                        {messageError && (
+                            <div style={{ background: 'var(--err-bg)', color: 'var(--err)', padding: '10px 14px', borderRadius: '4px', fontSize: '13px', marginBottom: '16px', border: '1px solid var(--err)' }}>
+                                {messageError}
+                            </div>
+                        )}
+
+                        {messageSuccess && (
+                            <div style={{ background: 'var(--ok-bg)', color: 'var(--ok)', padding: '10px 14px', borderRadius: '4px', fontSize: '13px', marginBottom: '16px', border: '1px solid var(--ok)' }}>
+                                {messageSuccess}
+                            </div>
+                        )}
+
                         <form onSubmit={handleUser} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                             <div>
                                 <label style={{ fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Nombre Completo</label>
@@ -150,9 +204,9 @@ export const UserView: React.FC = () => {
                                     onChange={(e: any) => setFormData({...formData, role: e.target.value})}
                                     style={{ width: '100%', padding: '8px 10px', background: 'var(--paper)', border: '1px solid var(--rule)', borderRadius: '3px', color: 'var(--ink)', fontFamily: 'inherit' }}
                                 >
-                                    <option value="CASHIER">Cajero</option>
-                                    <option value="AUDIT">Auditoría</option>
-                                    <option value="ADMIN">Administrador</option>
+                                    <option value={2}>Cajero</option>
+                                    <option value={3}>Auditoría</option>
+                                    {/* El rol de Administrador (1) se reserva u otorga desde el panel interno */}
                                 </select>
                             </div>
                             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
@@ -165,4 +219,4 @@ export const UserView: React.FC = () => {
             )}
         </div>
     );
-}
+};
